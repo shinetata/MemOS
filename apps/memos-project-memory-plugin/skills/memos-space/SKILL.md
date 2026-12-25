@@ -11,7 +11,9 @@ When an integrated Agent starts or resumes a session, the plugin checks bindings
 
 Use `memos space` to inspect account Spaces or explicitly inspect/change project associations. `scope=account` queries cloud Spaces for the current key. `scope=project` reads local bindings for the current directory, combining Agents and deduplicating Space IDs. The host associates the project and the server resolves it; do not pass paths, Agent IDs, or context.
 
-In Codex, Claude Code and WorkBuddy Desktop, run each operation as a standalone Shell command with literal arguments, for example `memos space list --scope project`. The Bash hook binds it to the originating user turn. Avoid pipes, substitutions and compound commands.
+Run each `memos` CLI command as a standalone shell command without chaining, pipes, redirection, variable expansion or command substitution.
+
+In Codex, Claude Code, Kimi Code and WorkBuddy Desktop, run each operation with literal Shell arguments, for example `memos space list --scope project`. The Bash hook binds it to the originating user turn.
 
 On other hosts, prefer the host's native `memos` tool, passing only business `args`, for example `{"args":["space","create"]}`. Command examples map to equivalent arrays. Use Shell CLI only with reliable hidden current-turn context automatically supplied by the host. Otherwise report the route unavailable without filling identities, adding environment prefixes, or guessing sessions from files.
 
@@ -30,6 +32,8 @@ memos space create
 `--name` and `--domain` are independently optional. Use a supplied name; otherwise the server uses the trusted project root's folder name and retains its path locally for the Viewer. Domain has no default; when explicit, its trimmed length must be 1–24 Unicode code points. The cloud creation body includes only `space_name`, not domain or local path. Do not claim optional domain was registered in the cloud.
 
 Read the returned overview after creation where available. Binding an existing Space requires verified access for the current cloud connection. A complete account refresh removes local bindings to Spaces that are no longer accessible on this connection. Wait for the same call's final receipt. Report full `data.spaceId` on creation; if binding fails with `error.spaceId`, retain that already-created ID. After a timeout, report the risk of a duplicate. Do not repeat the same command automatically in this turn.
+
+After `memos space bind` returns `BOUND`, report success and run `memos space list --scope project`. Show the project and a numbered list of all bound Spaces with names and full IDs. Mark the entry matching the bind receipt's `data.spaceId` as “Newly bound” in the user's language. Only if the verified list contains at least two distinct IDs, ask once whether to unbind one or more older Spaces or skip. Keep all bindings unless the user explicitly selects older Spaces. See [binding.md](references/binding.md#after-a-new-binding).
 
 For unbinding, use explicit full IDs or verified local bindings. Without a target, query project scope: stop if empty, use a sole binding directly, or ask among multiple results. Execute multiple targets individually. Preserve original number-to-ID mappings across turns and recheck project root and targets with the current route. Unbinding removes that directory's association to the Space across Agents, preserving other directories, cloud Spaces, and memory. Report actual identity or service errors.
 

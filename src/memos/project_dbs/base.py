@@ -139,10 +139,10 @@ class BaseProjectDB(ABC):
         """
 
     @abstractmethod
-    def get_entry(self, entry_id: str) -> AnyEntry | None:
-        """get/memory/{id}: one ACTIVE entry of any type.
+    def get_entry(self, entry_id: str, *, cur: Any | None = None) -> AnyEntry | None:
+        """Read an active entry or an unresolved conflict by its own ID.
 
-        A decision child-row id returns its decision.
+        Archived decision IDs resolve to the current decision. Pass cur to reuse a read snapshot.
 
         Returns:
             The entry with its topic_id and space_id, or None if it is missing or retired.
@@ -439,8 +439,10 @@ class BaseProjectDB(ABC):
         memory_id: str,
         space_ids: list[str] | None,
         conversation_key: str | None = None,
+        *,
+        cur: Any | None = None,
     ) -> list[Episode]:
-        """Find the visible Episode with this id and a summary.
+        """Find the visible Episode with this id and a summary, optionally on the caller's cursor.
 
         Args:
             conversation_key: Only this conversation.
