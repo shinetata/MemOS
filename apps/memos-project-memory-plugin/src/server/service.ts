@@ -317,13 +317,17 @@ export class PluginService {
     }
     configure(value: Parameters<Configuration['update']>[0]) {
         const previous = connectionIdentity(this.config.value);
+        const previousUserId = this.config.value.userId;
         const result = this.config.update(value);
-        if (connectionIdentity(this.config.value) !== previous) {
+        const connectionChanged = connectionIdentity(this.config.value) !== previous;
+        if (connectionChanged || this.config.value.userId !== previousUserId) {
+            this.retrievalConnectionRevision++;
+            this.turnRetrievals.clear();
+        }
+        if (connectionChanged) {
             this.uploadThrottle = undefined;
             this.spaceAccess.reset();
             if (this.background && !connectionError(this.config.value)) void this.spaceAccess.refresh();
-            this.retrievalConnectionRevision++;
-            this.turnRetrievals.clear();
             const time = new Date().toISOString();
             for (const scope of this.store.memory.all()) {
                 this.store.memory.deactivate(scope.id, time);
@@ -1370,7 +1374,7 @@ export class PluginService {
     }
     private async sendDelivery(delivery: Record<string, any>) {
         const attempts = Number(delivery.attempts) + 1;
-        const userId = delivery.userId ?? this.config.value.uploadUserId;
+        const userId = delivery.userId ?? this.config.value.userId;
         this.deliveries.update(delivery, { status: 'sending', attempts, userId });
         try {
             const data = await this.cloud.call<{ success: boolean; task_id?: string; status?: string }>('add/message',

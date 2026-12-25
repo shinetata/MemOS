@@ -129,6 +129,7 @@ async function monitorConnection() {
   setTimeout(monitorConnection, 10000);
 }
 let settingsTrigger;
+let confirmingUserId = false;
 const defaultPage = 'projects';
 const pageInfo = {
   projects: t("项目与空间"),
@@ -174,6 +175,7 @@ async function request(path, options = {}) {
     const error = new Error(result.error?.message ?? result.error ?? result.message ?? `请求失败：${response.status}`);
     error.status = response.status;
     if (typeof result.spaceId === 'string') error.spaceId = result.spaceId;
+    if (response.status === 409 && result.userIdChange?.confirmationToken) error.userIdChange = result.userIdChange;
     throw error;
   }
   return response;
@@ -1651,7 +1653,8 @@ function updateApiKeyVisibility(visible = false) {
 function renderSettings() {
   const form = $('#config-form');
   form.elements.baseUrl.value = config.baseUrl ?? '';
-  form.elements.uploadUserId.value = config.uploadUserId;
+  form.elements.userId.defaultValue = config.userId;
+  form.elements.userId.value = config.userId;
   setSelectValue(form.elements.historyLookbackUnit, config.historyLookback.unit);
   form.elements.historyLookbackCount.value = config.historyLookback.count;
   form.elements.historyLookbackCount.max = config.historyLimits[config.historyLookback.unit];
@@ -1663,6 +1666,23 @@ function renderSettings() {
   form.elements.apiKey.placeholder = config.keyConfigured ? '*****' : '';
   updateApiKeyVisibility();
   $('#clear-api-key').disabled = !config.keyConfigured;
+}
+function confirmUserIdChange({ currentUserId, userId }) {
+  const dialog = $('#user-id-dialog');
+  const settings = $('#settings-dialog');
+  setText($('#user-id-current'), currentUserId);
+  setText($('#user-id-next'), userId);
+  dialog.returnValue = '';
+  dialog.showModal();
+  confirmingUserId = true;
+  settings.setAttribute('closedby', 'none');
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      confirmingUserId = false;
+      settings.removeAttribute('closedby');
+      resolve(dialog.returnValue === 'confirm');
+    }, { once: true });
+  });
 }
 function openSettings(trigger = $('#open-settings')) {
   return action(trigger, async () => {
@@ -1904,17 +1924,26 @@ $('#config-form').addEventListener('submit', (event) => {
   return action(form.querySelector('button[type="submit"]'), async () => {
     try {
       const body = {
-        uploadUserId: form.elements.uploadUserId.value,
         historyLookback: { count: Number(form.elements.historyLookbackCount.value), unit: form.elements.historyLookbackUnit.value },
         historyTurnLimit: Number(form.elements.historyTurnLimit.value),
       };
       const baseUrl = form.elements.baseUrl.value.trim();
+      if (form.elements.userId.value !== form.elements.userId.defaultValue) body.userId = form.elements.userId.value;
       if (baseUrl !== (config.baseUrl ?? '')) body.baseUrl = baseUrl;
       if (form.elements.apiKey.value && form.elements.apiKey.value !== revealedSavedKey || clearSavedKey) {
         body.apiKey = form.elements.apiKey.value;
         body.authMode = 'token';
       }
-      config = await api('/api/config', body, 'PUT');
+      try {
+        config = await api('/api/config', body, 'PUT');
+      } catch (error) {
+        if (!error.userIdChange) throw error;
+        if (!await confirmUserIdChange(error.userIdChange)) {
+          form.elements.userId.focus();
+          return;
+        }
+        config = await api('/api/config', { ...body, confirmUserIdChange: error.userIdChange.confirmationToken }, 'PUT');
+      }
       if (Object.hasOwn(body, 'apiKey') || Object.hasOwn(body, 'baseUrl')) {
         clearSpaceViews();
       }
@@ -1966,6 +1995,9 @@ $('#config-form').addEventListener('input', event => {
 });
 $('#open-settings').addEventListener('click', event => openSettings(event.currentTarget));
 $('#close-settings').addEventListener('click', () => $('#settings-dialog').close());
+$('#settings-dialog').addEventListener('cancel', event => {
+  if (confirmingUserId) event.preventDefault();
+});
 $('#settings-dialog').addEventListener('close', () => {
   $('#settings-api-key-help').hidePopover?.();
   keyVisibilityRequest++; revealedSavedKey = null;
