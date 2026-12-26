@@ -1,4 +1,4 @@
-# Space query scope: space list
+# Find and preview Spaces
 
 ```sh
 memos space list --scope account
@@ -22,9 +22,21 @@ Project `data` has `root` and `spaces`, each with `spaceId` and cached `name`. `
 
 Invalid scope returns `INVALID_INPUT`. Treat service, network, and authentication failures as errors without switching sources or reporting empty bindings.
 
+## Preview a Space
+
+```sh
+memos space show '<Space ID or exact name>'
+```
+
+The query uses the configured Key and works before a Space is bound. A full ID takes precedence over an exact name. `AMBIGUOUS` returns candidates with names and full IDs. Use `space show` with a candidate's ID to compare its background, Topic titles, and update times when names alone are insufficient. Let the user select a target before binding.
+
+`FOUND` includes the Space's background and instructions, Topic count, a preview of up to ten Topics, and whether it is bound on this device or in the current project. The current-project result is unknown outside an Agent project context. `observedUserIds` contains only writer IDs visible in the preview. Use those IDs as reported. An empty list gives no evidence about who wrote the project's memory. Use the Space's background and Topic text to describe the candidate.
+
+A failed read is distinct from an empty Space. Report `NOT_FOUND`, access failures, or incomplete data as returned. Previewing a Space leaves the current bindings intact.
+
 ## Selection
 
-For a missing bind target, query account scope and let the user select among accessible Spaces. Exclude explicitly denied entries. Use an already supplied full ID directly.
+For a missing bind target, query account scope or look up a known exact name. Preview candidate Spaces if it helps the user identify the intended one. Exclude explicitly denied entries. Use an already supplied full ID directly for an explicit bind request.
 
 For a missing unbind target, query project scope. Stop for no bindings, use a sole binding directly, or show multiple candidates for selection. Account results are not unbind candidates.
 

@@ -33,6 +33,7 @@ import { CodexCapture, type CodexCaptureOptions } from './codex-capture.ts';
 import { ShellCalls, mcpCallSignature } from './shell-calls.ts';
 import { AutomaticHistory } from './automatic-history.ts';
 import { SpaceAccess } from './space-access.ts';
+import { SpaceSwitch } from './space-switch.ts';
 import { AutomaticSpace } from './automatic-space.ts';
 import { addMemory } from './add.ts';
 export type { AddResult } from './add.ts';
@@ -130,6 +131,7 @@ export class PluginService {
     readonly history: HistoryService;
     readonly deliveries: Deliveries;
     readonly spaceAccess: SpaceAccess;
+    readonly spaceSwitch = new SpaceSwitch(this);
     private readonly automatic: AutomaticHistory;
     private readonly automaticSpace: AutomaticSpace;
     private preparing: Promise<void> | null = null;
@@ -934,6 +936,26 @@ export class PluginService {
         if (!scope) throw new Error('Binding target not found');
         if (!this.store.matchesConnection(scope.connectionId)) return [];
         return this.store.spaces(objectId);
+    }
+    replaceSpace(scopeId: string, from: string, to: string, name: string) {
+        const scope = this.store.memory.get(scopeId);
+        if (!scope?.spaceIds.includes(from) || from === to || !this.store.matchesConnection(scope.connectionId))
+            throw new Error('The Space binding to replace has changed');
+        const alreadyBound = scope.spaceIds.includes(to);
+        this.automatic.bind(scopeId, to, () => {
+            this.store.unbind(scopeId, from);
+            return this.store.bind(scopeId, to, this.config.value.baseUrl, name, true);
+        });
+        this.automatic.bindingChanged();
+        this.wake();
+        if (scope.agentType === 'doubao-work') void this.doubao.configure().catch(error => this.diagnostic(error));
+        return {
+            spaces: this.store.spaces(scopeId),
+            uploadStartsNextTurn: !alreadyBound,
+            historyBackfillScheduled: !alreadyBound && !!this.store.row(
+                `SELECT 1 FROM auto_history_jobs j JOIN bindings b ON b.objectId=j.scopeId AND b.spaceId=j.spaceId AND b.boundAt=j.cutoff
+                WHERE j.scopeId=? AND j.spaceId=? AND j.phase IN ('scan','upload')`, scopeId, to),
+        };
     }
     /** Only the interactive entry point may run lifecycle operations or retrieval. */
     async event(input: AgentEvent): Promise<EventResult> {

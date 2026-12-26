@@ -1,6 +1,6 @@
 ---
 name: memos-space
-description: Manage MemOS Space associations for the current Agent and project. List account Spaces or local project bindings, create and bind a Space, bind an existing Space, or unbind it. Use for storage-location questions and explicit association changes; not memory retrieval, cloud Space deletion, or organization membership.
+description: Manage MemOS Space associations for the current Agent and project. Use for finding Spaces, checking local bindings, creating or joining a Space, switching a project to a different Space, or unbinding. For requests like 换绑 or 换一个 Space, preview the switch before changing bindings.
 ---
 
 # MemOS project Spaces
@@ -17,10 +17,29 @@ In Codex, Claude Code, Kimi Code and WorkBuddy Desktop, run each operation with 
 
 On other hosts, prefer the host's native `memos` tool, passing only business `args`, for example `{"args":["space","create"]}`. Command examples map to equivalent arrays. Use Shell CLI only with reliable hidden current-turn context automatically supplied by the host. Otherwise report the route unavailable without filling identities, adding environment prefixes, or guessing sessions from files.
 
+## Switch to another Space
+
+For a switch request, start with one read-only preview. Append the target Space ID or exact name if the user already gave it.
+
+```sh
+memos space bind --switch
+```
+
+Give the user one decision per reply:
+
+1. **Choose a target.** If the target is open, name the current Space, show up to three candidates with one short clue each, and ask which one to use. Keep upload and user ID details for later. A reply with a candidate number selects it.
+2. **Confirm the selected switch.** Name the change and briefly disclose any history upload this switch may start. If the selected Space qualifies, let the user switch as-is or choose to change their user ID first.
+3. **Confirm a user ID change only if requested.** At that point, explain what happens to personal memories under the old ID before using a new one.
+
+Read [the switch flow](references/binding.md#switch-an-existing-binding) for when to omit a step, the confirmation command, and example replies. Keep the full IDs and token in the conversation for tool use.
+
+## Other Space operations
+
 | Intent | Operation |
 |---|---|
 | Inspect bindings or memory location | `memos space list --scope project`; show returned project root, names, and full Space IDs |
-| Bind an existing Space | `memos space bind --space-id '<Space ID>'`; if missing, discover with account scope and ask for selection; preserve other bindings |
+| Preview a Space before binding | `memos space show '<Space ID or exact name>'`; read its background, Topic preview, observed writer IDs and local binding state |
+| Bind an existing Space | `memos space bind --space-id '<Space ID>'`; if missing, discover with account scope, preview candidates as needed and ask for selection; preserve other bindings |
 | Create and bind | Run `memos space create` directly; name and domain are optional, so do not ask for them when omitted |
 | Unbind | `memos space unbind --space-id '<Space ID>'`; a full ID allows offline removal; otherwise select only from project-scope bindings; names must match exactly and uniquely |
 | List account Spaces | `memos space list --scope account`; the server calls `/list/space` using the configured key; account is also the default |
@@ -37,4 +56,4 @@ After `memos space bind` returns `BOUND`, report success and run `memos space li
 
 For unbinding, use explicit full IDs or verified local bindings. Without a target, query project scope: stop if empty, use a sole binding directly, or ask among multiple results. Execute multiple targets individually. Preserve original number-to-ID mappings across turns and recheck project root and targets with the current route. Unbinding removes that directory's association to the Space across Agents, preserving other directories, cloud Spaces, and memory. Report actual identity or service errors.
 
-See [discovery.md](references/discovery.md) for scope and [binding.md](references/binding.md) for selection, continuation, and receipts. Memory content belongs to `memos-memory`; installation and configuration belong to `memos-admin`.
+See [discovery.md](references/discovery.md) for scope and previews, and [binding.md](references/binding.md) for selection, continuation, and receipts. Memory content belongs to `memos-memory`; installation and configuration belong to `memos-admin`.

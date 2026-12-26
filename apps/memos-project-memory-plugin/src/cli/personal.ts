@@ -33,8 +33,9 @@ const usages: Record<string, string> = {
     'config set': 'memos config set <key> <value> [--confirm-user-id-change <token>]',
     correct: 'memos correct --memory-id <Memory ID> --input <JSON file or -> [--space-id <bound Space ID>] (append a correction message)',
     'space list': 'memos space list [--scope account|project] (default: account; project reads current-directory bindings)',
+    'space show': 'memos space show <Space ID or exact name>',
     'space create': 'memos space create [--name <name>] [--domain <domain>]',
-    'space bind': 'memos space bind --space-id <ID>',
+    'space bind': 'memos space bind --space-id <ID> | memos space bind --switch [<Space ID or exact name>] | memos space bind --switch --confirm <token> --to <Space ID> [--from <Space ID>] [--user-id <ID>]',
     'space unbind': 'memos space unbind --space-id <ID>',
 };
 
@@ -119,6 +120,19 @@ export function readSearchArgs(args: string[]): Record<string, unknown> {
     const filter = parsed.input.filter;
     if (filter !== undefined && (!filter || typeof filter !== 'object' || Array.isArray(filter))) throw new Error('--filter requires a JSON object');
     return parsed.input;
+}
+
+export function readSpaceSwitchArgs(args: string[]): Record<string, unknown> {
+    const { input, positionals } = parse(args, {
+        '--confirm': option('confirmationToken'), '--to': option('to'), '--from': option('from'), '--user-id': option('userId'),
+    });
+    if (input.confirmationToken) {
+        exact(positionals, 0);
+        requireText(input, 'to');
+        return input;
+    }
+    if (Object.keys(input).length || positionals.length > 1) throw new Error('Preview with a Space name or ID before confirming a switch');
+    return positionals.length ? { target: positionals[0]!.trim() } : {};
 }
 
 async function stdinText(): Promise<string> {

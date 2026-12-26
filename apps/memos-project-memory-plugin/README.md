@@ -151,8 +151,10 @@ memos status '<任务 ID>'
 | --- | --- |
 | 查看当前项目绑定 | `memos space list --scope project` |
 | 查看当前账号可用空间 | `memos space list --scope account` |
+| 绑定前查看 Space 概况 | `memos space show '<Space ID 或完整名称>'` |
 | 新建并绑定空间 | `memos space create --name '发布工具'` |
 | 绑定已有空间 | `memos space bind --space-id '<Space ID>'` |
+| 预览换绑 | `memos space bind --switch`，确认选择后由 Agent 提交替换 |
 | 保存到指定空间 | `memos add '发布说明需要包含回滚步骤。' --space-id '<Space ID>'` |
 | 解除空间关联 | `memos space unbind --space-id '<Space ID>'` |
 
