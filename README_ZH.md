@@ -35,7 +35,7 @@
 >
 > 你在 Claude Code 里验证过的方案，同事用 Codex 接手时也能查到。把两个 Agent 绑定到同一个项目空间，就可以在授权范围内共享项目进展、决策和经验。
 >
-> [了解项目记忆](#project-memory-overview) · [接入项目记忆插件](#project-memory) · [OpenClaw、Hermes 与 DeepSeek Harness 插件](#memos-plugin)
+> [了解项目记忆](#project-memory-overview) · [使用 MemOS CLI](#memos-cli) · [本地插件（OpenClaw、Hermes 与 DeepSeek Harness）](#local-plugin)
 
 ---
 
@@ -67,11 +67,11 @@
 - **减少重复试错。** 项目记忆区分已经验证的方法、尚待验证的方案和失败的尝试。遇到相似任务时，Agent 可以参考以往的执行结果，判断哪些做法值得复用。
 - **让不同成员的发现相互启发。** 即使两位成员从未参与同一场讨论，Agent 也能在处理新任务时找到双方的研究结果，结合各自的发现提出新方案。团队验证后，可以将结果写回项目记忆。
 
-[接入项目记忆插件](#project-memory) · [查看决策如何更新和保留历史](./src/memos/project_memory/DECISION_STATUS.md) · [自部署项目记忆服务](./docker/project-memory/README.md)
+[使用 MemOS CLI 接入](#memos-cli) · [查看决策如何更新和保留历史](./src/memos/project_memory/DECISION_STATUS.md) · [自部署项目记忆服务](./docker/project-memory/README.md)
 
 ## 📰 News
 
-- **MemOS 3.0** · [项目记忆插件](#project-memory)支持 Claude Code、Codex CLI 等客户端。可在查看器中浏览同一主题下的决策、经验和时间线。
+- **MemOS 3.0** · [MemOS CLI](#memos-cli) 支持 Claude Code、Codex CLI 等客户端，记忆数据存放在 MemOS Cloud。可在查看器中浏览同一主题下的决策、经验和时间线。
 
 - **2026-08-17** · 🐋 **MemOS 完成 DeepSeek Harness 接入**
   MemOS 现已通过本地插件与云插件，为 **DeepSeek Harness** 提供长期记忆能力：任务开始前自动召回相关上下文，回合成功结束后持续沉淀新的经验，无需修改 DSH 核心。
@@ -125,9 +125,8 @@
 | --- | --- | --- | --- |
 | Cloud API | 给自己的应用接入托管记忆服务 | 申请 API Key | MemOS Cloud |
 | 本地部署 | 在自己的服务器上运行 MemOS | Docker Compose，使用 Neo4j 和 Qdrant | 你的服务器 |
-| [MemOS 云插件](#memos-plugin) | 为 OpenClaw 或 DeepSeek Harness 接入云端记忆 | 在 Agent 中安装插件 | MemOS Cloud |
+| [MemOS CLI](#memos-cli) | 为 Claude Code、Codex 等 AI Agent 接入云端个人记忆与项目记忆 | 安装 MemOS CLI 并配置 API Key | MemOS Cloud |
 | [本地插件](#local-plugin) | 为 DeepSeek Harness、Hermes 或 OpenClaw 接入本地记忆 | 运行安装脚本 | 本机 SQLite |
-| [项目记忆插件](#project-memory) | 在 Claude Code、Codex 等 Agent 中共享项目记录 | 安装插件并绑定项目空间 | 本机采集，项目记忆保存在绑定的服务端空间 |
 
 ### ☁️ 使用 Cloud API（托管）
 
@@ -230,65 +229,60 @@ print(res.json())
 
 
 
-<a id="memos-plugin"></a>
+<a id="agent-integration"></a>
 
-### 🧠 MemOS 插件：为你的 AI agent 提供持久记忆 ✨
+### 🧠 AI Agent 接入：MemOS CLI 与本地插件 ✨
 
-| 插件 | 核心特性 | 资源 |
-| --- | --- | --- |
-| [MemOS 云插件](./apps/MemOS-Cloud-OpenClaw-Plugin/README_ZH.md) | 对话前从云端召回记忆，结束后写回新消息 | [MemOS 控制台](https://memos-dashboard.openmem.net/login/) · [完整教程](https://memos-docs.openmem.net/openclaw/guide#_4-update-plugin) |
-| [memos-local-plugin 2.0](./apps/memos-local-plugin/README.md) | 本地存储、混合检索、技能演化和记忆查看器 | [官网](https://memos-claw.openmem.net/) · [文档](https://memos-docs.openmem.net/cn/openclaw/local_plugin) · [NPM](https://www.npmjs.com/package/@memtensor/memos-local-plugin) |
-| [项目记忆插件](./apps/memos-project-memory-plugin/README.md) | 按项目共享决策、进展和经验，支持查询来源 | [接入说明](#project-memory) · [决策历史](./src/memos/project_memory/DECISION_STATUS.md) |
+| 方式 | 核心特性 | 数据存放 | 资源 |
+| --- | --- | --- | --- |
+| [MemOS CLI](#memos-cli) | 面向主流 AI Agent 的统一命令行与自动接入，支持个人记忆、项目记忆与查看器 | MemOS Cloud | [接入说明](#memos-cli) · [MemOS 控制台](https://memos-dashboard.openmem.net/login/) · [决策历史](./src/memos/project_memory/DECISION_STATUS.md) |
+| [memos-local-plugin 2.0](./apps/memos-local-plugin/README.md) | 本地存储、混合检索、技能演化和记忆查看器 | 本机 SQLite | [官网](https://memos-claw.openmem.net/) · [文档](https://memos-docs.openmem.net/cn/openclaw/local_plugin) · [NPM](https://www.npmjs.com/package/@memtensor/memos-local-plugin) |
 
-#### 1. MemOS 云插件
+<a id="memos-cli"></a>
 
-使用 OpenClaw 或 DeepSeek Harness，想通过 MemOS Cloud 获得持久记忆——无需自建基础设施。
+#### 1. MemOS CLI
 
-- **仓库：** [MemTensor/MemOS ·](https://github.com/MemTensor/MemOS/tree/main/apps/MemOS-Cloud-OpenClaw-Plugin) `apps/MemOS-Cloud-OpenClaw-Plugin`
-- **NPM：** `[@memtensor/memos-cloud-openclaw-plugin](https://www.npmjs.com/package/@memtensor/memos-cloud-openclaw-plugin)`
-- **控制台：** [https://memos-dashboard.openmem.net/](https://memos-dashboard.openmem.net/)
-- **教程：** [https://memos-docs.openmem.net/openclaw/guide](https://memos-docs.openmem.net/openclaw/guide)
+通过 MemOS CLI 为 Claude Code、Codex CLI 等 AI Agent 接入持久记忆与项目记忆。所有记忆与共享项目空间均存放在 **MemOS Cloud**，无需自建后端服务。
 
-安装：
+安装前准备好 Node.js 24.12.0 或更高版本、npm，以及在 [MemOS 控制台](https://memos-dashboard.openmem.net/cn/apikeys/)申请的 API Key。
+
+> [!IMPORTANT]
+> 部署时会自动接入检测到的默认 Agent。配置 MemOS Cloud 连接后，对话、工具参数和执行结果可能自动上传至 MemOS Cloud。新增空间绑定时，默认补传最近 7 天内最多 1,000 轮完整对话。请先确认[采集和上传范围](./apps/memos-project-memory-plugin/README.md#数据与隐私)。
+
+在 `project-memory` 分支的仓库根目录运行以下命令：
 
 ```bash
-openclaw plugins install @memtensor/memos-cloud-openclaw-plugin@latest
-openclaw gateway restart
+cd apps/memos-project-memory-plugin
+npm ci
+npm run deploy
+npm run viewer
 ```
 
-插件在每次 agent 运行前从 MemOS Cloud 召回记忆，运行结束后把新消息写回。
+1. 在查看器的「Agent 接入」中检查客户端和授权状态，移除不需要的接入。
+2. 在「设置」中先调整「自动历史上传」范围，再填入 **MemOS Cloud** API Key。
+3. 在「项目与空间」中选择 Agent 和本地项目，新建或绑定 MemOS Cloud 中的已有 Space。
+4. 重新加载 Agent，在项目目录里开启新会话。写入的内容会在 MemOS Cloud 后台整理，可以在「记忆列表」中查看结果。
 
-##### DeepSeek Harness
+##### 支持的 Agent
 
-通过 DSH 原生插件机制为 DeepSeek Harness 接入 MemOS Cloud。每次用户请求的第一个模型步骤开始前，插件会自动召回相关云端记忆；当前回合成功结束后，再把新的用户与助手消息写回 MemOS Cloud。
+| Agent | 状态 |
+| --- | --- |
+| Claude Code | 支持 |
+| Codex CLI / ChatGPT | 支持 |
+| Cursor CLI | 支持 |
+| GitHub Copilot CLI | 支持 |
+| OpenCode（v1 / v2） | 支持 |
+| DeepSeek Harness（DSH） | 支持 |
+| Grok Build | 支持 |
+| Antigravity | 支持 |
+| WorkBuddy | 支持 |
+| Kimi Code | 支持 |
+| Pi | 支持 |
+| Prime Agent | 支持 |
+| 豆包工作 | 支持 |
+| 千问办公（QwenWorkCN） | 支持 |
 
-1. 在 [MemOS 控制台创建 API Key](https://memos-dashboard.openmem.net/cn/apikeys/)。
-2. 将云插件安装到 DSH 默认的 `web` profile：
-
-   ```bash
-   npx @deepseek-ai/dsh plugin --profile web add @memtensor/memos-cloud-dsh-plugin@latest
-   ```
-
-3. 在 `~/.dsh/.credentials.yaml` 中写入 API Key：
-
-   ```yaml
-   MEMOS_API_KEY: mpg-your-key
-   ```
-
-4. 在 `~/.dsh/settings.yaml` 中加入最小配置：
-
-   ```yaml
-   memos-cloud:
-     apiKeyEnv: MEMOS_API_KEY
-   ```
-
-5. 重启 DSH Web profile：
-
-   ```bash
-   npx @deepseek-ai/dsh web
-   ```
-
-云插件采用 Fail-open 机制：MemOS Cloud 临时不可用时，不会中断当前 DSH 任务。
+[完整配置说明](./apps/memos-project-memory-plugin/README.md) · [自部署项目记忆服务](./docker/project-memory/README.md)
 
 <a id="local-plugin"></a>
 
@@ -323,31 +317,6 @@ irm https://raw.githubusercontent.com/MemTensor/MemOS/main/apps/memos-local-plug
 需先安装 Node.js，且已安装 DeepSeek Harness、OpenClaw 或 Hermes。安装器会将 MemOS 部署到所选 Agent 运行时：DeepSeek Harness 以独立 DSH bundle 方式接入；OpenClaw 与 Hermes 则在各自的 Agent 主目录中写入初始 `config.yaml`。
 
 特性：混合检索（FTS5 + 向量）、智能去重、分层技能演化（L1 轨迹 / L2 策略 / L3 世界模型）、多 agent 协作、本地优先 SQLite 存储。
-
-<a id="project-memory"></a>
-
-#### 3. 项目记忆插件（Claude Code、Codex CLI 等）
-
-安装前准备好 Node.js 24.12.0 或更高版本、npm、支持项目记忆的服务地址和 API Key。
-
-> [!IMPORTANT]
-> 部署时会自动接入检测到的默认 Agent，并在本机采集会话轨迹。配置云连接后，对话、工具参数和执行结果可能自动上传。新增绑定默认补传最近 7 天内最多 1,000 轮完整对话。请先确认[采集和上传范围](./apps/memos-project-memory-plugin/README.md#数据与隐私)。
-
-在 `project-memory` 分支的仓库根目录运行以下命令。
-
-```bash
-cd apps/memos-project-memory-plugin
-npm ci
-npm run deploy
-npm run viewer
-```
-
-1. 在查看器的「Agent 接入」中检查客户端和授权状态，移除不需要的接入。
-2. 在「设置」中先调整「自动历史上传」范围，再配置「云连接」。
-3. 在「项目与空间」中选择 Agent 和本地项目，新建或绑定已有 Space。不同 Agent 需要分别绑定，即使它们使用同一个目录。
-4. 重新加载 Agent，在项目目录里开启新会话。写入的内容会在后台整理，可以在「记忆列表」中查看结果。
-
-[支持的客户端与完整配置](./apps/memos-project-memory-plugin/README.md) · [项目记忆服务部署](./docker/project-memory/README.md)
 
 ## 🤝 社区
 

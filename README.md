@@ -38,7 +38,7 @@
 >
 > A teammate working in Codex can find a solution you tested in Claude Code. Connect both agents to the same project Space so team members can search the project records they have permission to access.
 >
-> [Explore Project Memory](#project-memory-overview) · [Set up the Project Memory plugin](#project-memory) · [Plugins for OpenClaw, Hermes, and DeepSeek Harness](#memos-plugin)
+> [Explore Project Memory](#project-memory-overview) · [Set up MemOS CLI](#memos-cli) · [Local Plugin for OpenClaw, Hermes, and DeepSeek Harness](#local-plugin)
 
 ---
 
@@ -70,11 +70,11 @@ Once team members connect their agents to the same project Space, MemOS extracts
 - **Avoid repeating failed experiments.** Project Memory distinguishes verified methods, untested proposals, and failed attempts. Agents can use past results to judge whether an approach fits a new task.
 - **Connect independent discoveries.** An agent can draw on findings from teammates who worked on a problem separately and propose a solution that combines their work. The team can test the proposal and save the results for the next task.
 
-[Set up the plugin](#project-memory) · [How MemOS tracks decision history](./src/memos/project_memory/DECISION_STATUS.md) · [Self-host Project Memory](./docker/project-memory/README.md)
+[Set up MemOS CLI](#memos-cli) · [How MemOS tracks decision history](./src/memos/project_memory/DECISION_STATUS.md) · [Self-host Project Memory](./docker/project-memory/README.md)
 
 ## 📰 News
 
-- **MemOS 3.0** · The [Project Memory plugin](#project-memory) supports Claude Code, Codex CLI, and other clients. Browse decisions, lessons learned, and a timeline for each topic in the Viewer.
+- **MemOS 3.0** · [MemOS CLI](#memos-cli) supports Claude Code, Codex CLI, and other agents with memory stored in MemOS Cloud. Browse decisions, lessons learned, and a timeline for each topic in the Viewer.
 
 - **2026-08-17** · 🐋 **MemOS Connects with DeepSeek Harness**
   MemOS now brings persistent memory to **DeepSeek Harness** through both local and cloud plugins. DSH can automatically recall relevant context before a task and retain new experience after a successful turn, without modifying its core.
@@ -126,9 +126,8 @@ These MemOS 2.0 results cover five user memory benchmarks and five agent tasks. 
 | --- | --- | --- | --- |
 | Cloud API | Adding managed memory to your own application | Get an API key | MemOS Cloud |
 | Self-hosted service | Running MemOS on your infrastructure | Docker Compose with Neo4j and Qdrant | Your servers |
-| [MemOS Cloud plugin](#memos-plugin) | Cloud memory for OpenClaw or DeepSeek Harness | Install the plugin in your agent | MemOS Cloud |
+| [MemOS CLI](#memos-cli) | Connecting Claude Code, Codex, and other AI agents to cloud personal and project memory | Install MemOS CLI and configure an API key | MemOS Cloud |
 | [Local plugin](#local-plugin) | Local memory for DeepSeek Harness, Hermes, or OpenClaw | Run the installer | Local SQLite database |
-| [Project Memory plugin](#project-memory) | Sharing project context across Claude Code, Codex, and other agents | Install the plugin and connect a Space | Local session traces and shared memory in the server-side Space |
 
 ### ☁️ Use the Cloud API (Hosted)
 
@@ -229,65 +228,60 @@ res = requests.post(f"{base}/search", headers=headers, data=json.dumps({
 print(res.json())
 ```
 
-<a id="memos-plugin"></a>
+<a id="agent-integration"></a>
 
-### 🧠 MemOS Plugin: Persistent Memory for Your AI Agents ✨
+### 🧠 AI Agent Integration: MemOS CLI & Local Plugin ✨
 
-| Plugin | Core features | Resources |
-| --- | --- | --- |
-| [MemOS Cloud plugin](./apps/MemOS-Cloud-OpenClaw-Plugin/README.md) | Recall memories before a conversation and save new messages afterward | [Dashboard](https://memos-dashboard.openmem.net/login/) · [Tutorial](https://memos-docs.openmem.net/openclaw/guide#_4-update-plugin) |
-| [memos-local-plugin 2.0](./apps/memos-local-plugin/README.md) | Local storage, hybrid retrieval, skill evolution, and a memory viewer | [Website](https://memos-claw.openmem.net/) · [Docs](./docs/en/openclaw/local_plugin.md) · [NPM](https://www.npmjs.com/package/@memtensor/memos-local-plugin) |
-| [Project Memory plugin](./apps/memos-project-memory-plugin/README.md) | Share decisions, progress, and lessons learned with links to their sources | [Setup](#project-memory) · [Decision history](./src/memos/project_memory/DECISION_STATUS.md) |
+| Option | Core features | Data storage | Resources |
+| --- | --- | --- | --- |
+| [MemOS CLI](#memos-cli) | Unified CLI and agent integration for personal memory, Project Memory, and the Viewer | MemOS Cloud | [Setup](#memos-cli) · [Dashboard](https://memos-dashboard.openmem.net/login/) · [Decision history](./src/memos/project_memory/DECISION_STATUS.md) |
+| [memos-local-plugin 2.0](./apps/memos-local-plugin/README.md) | Local storage, hybrid retrieval, skill evolution, and a memory viewer | Local SQLite database | [Website](https://memos-claw.openmem.net/) · [Docs](./docs/en/openclaw/local_plugin.md) · [NPM](https://www.npmjs.com/package/@memtensor/memos-local-plugin) |
 
-#### 1. MemOS Cloud Plugin
+<a id="memos-cli"></a>
 
-Use MemOS Cloud for persistent memory in OpenClaw or DeepSeek Harness — no infrastructure to run.
+#### 1. MemOS CLI
 
-- **Repo:** [MemTensor/MemOS ·](https://github.com/MemTensor/MemOS/tree/main/apps/MemOS-Cloud-OpenClaw-Plugin) `apps/MemOS-Cloud-OpenClaw-Plugin`
-- **NPM:** `[@memtensor/memos-cloud-openclaw-plugin](https://www.npmjs.com/package/@memtensor/memos-cloud-openclaw-plugin)`
-- **Dashboard:** [https://memos-dashboard.openmem.net/](https://memos-dashboard.openmem.net/)
-- **Tutorial:** [https://memos-docs.openmem.net/openclaw/guide](https://memos-docs.openmem.net/openclaw/guide)
+Connect Claude Code, Codex CLI, and other AI agents to MemOS through MemOS CLI. Your memories and shared project Spaces are stored in **MemOS Cloud** — no backend infrastructure to run.
 
-Install:
+You'll need Node.js 24.12.0 or later, npm, and a [MemOS Cloud API key](https://memos-dashboard.openmem.net/cn/apikeys/).
+
+> [!IMPORTANT]
+> During deployment, MemOS CLI connects any agents it detects on its default list. Once you configure your MemOS Cloud connection, conversations, tool arguments, and results may be uploaded to MemOS Cloud. By default, connecting a new Space also uploads up to 1,000 complete turns from the past 7 days. Review [data collection and uploads](./apps/memos-project-memory-plugin/README.md#数据与隐私) before installing.
+
+From the repository root on the `project-memory` branch, run the following commands:
 
 ```bash
-openclaw plugins install @memtensor/memos-cloud-openclaw-plugin@latest
-openclaw gateway restart
+cd apps/memos-project-memory-plugin
+npm ci
+npm run deploy
+npm run viewer
 ```
 
-The plugin recalls memories from MemOS Cloud before each agent run and saves new messages back after the run ends.
+1. Open **Agent Integration** in the Viewer. Check which agents are connected, review their permissions, and remove any integrations you don't need.
+2. In **Settings**, adjust **Automatic History Upload** before entering your **MemOS Cloud** API key.
+3. In **Projects & Spaces**, select an agent and a local project. Create a Space or connect an existing one in MemOS Cloud.
+4. Reload the agent and start a new session in the project directory. MemOS Cloud processes new records in the background. Open **Memories** to see the results.
 
-##### DeepSeek Harness
+##### Supported Agents
 
-Connect DeepSeek Harness to MemOS Cloud through its native plugin mechanism. Before the first model step of each user request, the plugin recalls relevant cloud memories; after a successful turn, it saves the new user and assistant messages back to MemOS Cloud.
+| Agent | Status |
+| --- | --- |
+| Claude Code | Supported |
+| Codex CLI / ChatGPT | Supported |
+| Cursor CLI | Supported |
+| GitHub Copilot CLI | Supported |
+| OpenCode (v1 / v2) | Supported |
+| DeepSeek Harness (DSH) | Supported |
+| Grok Build | Supported |
+| Antigravity | Supported |
+| WorkBuddy | Supported |
+| Kimi Code | Supported |
+| Pi | Supported |
+| Prime Agent | Supported |
+| DoubaoWork | Supported |
+| Qianwen Office (QwenWorkCN) | Supported |
 
-1. [Create a MemOS API Key](https://memos-dashboard.openmem.net/cn/apikeys/).
-2. Install the cloud plugin into the default DSH `web` profile:
-
-   ```bash
-   npx @deepseek-ai/dsh plugin --profile web add @memtensor/memos-cloud-dsh-plugin@latest
-   ```
-
-3. Add the API Key to `~/.dsh/.credentials.yaml`:
-
-   ```yaml
-   MEMOS_API_KEY: mpg-your-key
-   ```
-
-4. Add the minimal plugin configuration to `~/.dsh/settings.yaml`:
-
-   ```yaml
-   memos-cloud:
-     apiKeyEnv: MEMOS_API_KEY
-   ```
-
-5. Restart the DSH Web profile:
-
-   ```bash
-   npx @deepseek-ai/dsh web
-   ```
-
-The cloud plugin is fail-open: a temporary MemOS Cloud outage does not interrupt the current DSH task.
+[Full configuration guide](./apps/memos-project-memory-plugin/README.md) · [Self-host Project Memory](./docker/project-memory/README.md)
 
 <a id="local-plugin"></a>
 
@@ -322,31 +316,6 @@ irm https://raw.githubusercontent.com/MemTensor/MemOS/main/apps/memos-local-plug
 Requires Node.js and an already-installed DeepSeek Harness, OpenClaw, or Hermes. The installer deploys MemOS to the selected agent runtime; the DeepSeek Harness target installs it as an out-of-tree DSH bundle, while the OpenClaw and Hermes targets write the initial `config.yaml` in their respective agent homes.
 
 Features: hybrid retrieval (FTS5 + vector), smart dedup, tiered skill evolution (L1 traces / L2 policies / L3 world model), multi-agent collaboration, local-first SQLite storage.
-
-<a id="project-memory"></a>
-
-#### 3. Project Memory Plugin (Claude Code, Codex CLI, and more)
-
-You'll need Node.js 24.12.0 or later, npm, a MemOS service URL with Project Memory enabled, and an API key.
-
-> [!IMPORTANT]
-> During deployment, the plugin connects any agents it detects on its default list and starts recording their session traces locally. Once you configure a cloud connection, the plugin may automatically upload conversations, tool arguments, and results. By default, connecting a new Space also uploads up to 1,000 complete turns from the past 7 days. Review [data collection and uploads](./apps/memos-project-memory-plugin/README.md#数据与隐私) before installing.
-
-From the repository root on the `project-memory` branch, run the following commands.
-
-```bash
-cd apps/memos-project-memory-plugin
-npm ci
-npm run deploy
-npm run viewer
-```
-
-1. Open **Agent Integration** in the Viewer. Check which agents are connected, review their permissions, and remove any integrations you don't need.
-2. In **Settings**, adjust **Automatic History Upload** before configuring **Cloud Connection**.
-3. In **Projects & Spaces**, select an agent and a local project. Create a Space or connect an existing one. Connect each agent separately, even when the agents use the same directory.
-4. Reload the agent and start a new session in the project directory. MemOS processes new records in the background. Open **Memories** to see the results.
-
-[Supported clients and configuration](./apps/memos-project-memory-plugin/README.md) · [Self-host Project Memory](./docker/project-memory/README.md)
 
 ## 🤝 Community
 
